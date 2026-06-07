@@ -1,33 +1,60 @@
 {
-  "name": "apibridge-mcp-server",
-  "version": "1.0.0",
-  "description": "An open-source Model Context Protocol server for API testing and validation.",
+  "name": "api-bridge-mcp-server",
+  "version": "1.1.0",
+  "description": "Turn any OpenAPI spec into local MCP tools for API testing from Claude, Cursor, VS Code, and other MCP clients.",
   "main": "index.js",
   "type": "module",
   "bin": {
+    "api-bridge-mcp-server": "./index.js",
     "apibridge": "./index.js"
   },
+  "files": [
+    "index.js",
+    "src/",
+    "docs/ROADMAP.md",
+    "examples/",
+    "demo-api/sample-api.yml",
+    "apibridge.config.json",
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
   "scripts": {
     "start": "node index.js",
+    "check": "node --check index.js && node --check src/api/server.js && node --check src/config/config-manager.js && node --check src/services/openapi-parser.js && node --check src/tools/tool-manager.js && node --check src/utils/cli.js && node --check src/utils/http-client.js && node --check src/utils/logger.js",
     "test": "node test/workflow-generator.test.js"
   },
   "keywords": [
     "mcp",
     "model-context-protocol",
+    "openapi",
+    "swagger",
     "api-testing",
+    "api-validation",
+    "claude",
+    "cursor",
+    "vscode",
     "development-tool",
     "automation"
   ],
   "author": "Chandrashekar Ramalingam",
-  "license": "MIT-CE",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chandru20/api-bridge-mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/chandru20/api-bridge-mcp-server/issues"
+  },
+  "homepage": "https://github.com/chandru20/api-bridge-mcp-server#readme",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^0.5.0",
-    "axios": "^1.6.0",
-    "uuid": "^9.0.0",
-    "yaml": "^2.8.0",
-    "zod": "^3.22.0"
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "axios": "^1.17.0",
+    "yaml": "^2.9.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.17.0"
   }
 }

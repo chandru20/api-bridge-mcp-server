@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server checks on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node:
+          - "20.17.0"
+          - "22.x"
+          - "24.x"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Syntax check
+        run: npm run check
+
+      - name: Test
+        run: npm test
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Validate package contents
+        run: npm pack --dry-run
+
+  demo-api:
+    name: Demo API smoke test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+
+      - name: Install demo dependencies
+        working-directory: demo-api
+        run: npm install
+
+      - name: Syntax check
+        working-directory: demo-api
+        run: node --check server.js
+
+      - name: Audit demo production dependencies
+        working-directory: demo-api
+        run: npm audit --omit=dev
+
+      - name: Start demo API and verify health
+        working-directory: demo-api
+        run: |
+          PORT=3100 npm start &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://localhost:3100/health > /tmp/apibridge-health.json; then
+              break
+            fi
+            sleep 1
+          done
+
+          cat /tmp/apibridge-health.json
+          curl -fsS http://localhost:3100/api/users > /tmp/apibridge-users.json
+          cat /tmp/apibridge-users.json
