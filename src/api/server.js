@@ -55,7 +55,7 @@ export class APIBridgeMCPServer {
     this.config = await this.configManager.loadConfig(this.options);
     
     // Initialize logger
-    this.logger.initialize(this.config);
+    await this.logger.initialize(this.config);
     
     this.logger.info('🚀 Initializing APIBridge MCP Server...');
 

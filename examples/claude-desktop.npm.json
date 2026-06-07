@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "apibridge": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "api-bridge-mcp-server",
+        "/absolute/path/to/openapi.yml"
+      ],
+      "env": {
+        "API_BASE_URL": "https://api.example.com",
+        "API_KEY": "your-api-key"
+      }
+    }
+  }
+}

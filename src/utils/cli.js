@@ -9,7 +9,7 @@ export function parseArguments() {
     configFile: './apibridge.config.json',
     verbose: false,
     port: null,
-    baseUrl: process.env.API_BASE_URL || 'http://localhost:3000/api',
+    baseUrl: null,
     apiKey: process.env.API_KEY || ''
   };
 

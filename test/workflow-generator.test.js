@@ -7,6 +7,7 @@
  */
 
 import { OpenAPIParser } from '../src/services/openapi-parser.js';
+import { ConfigManager } from '../src/config/config-manager.js';
 import assert from 'assert';
 import fs from 'fs/promises';
 import path from 'path';
@@ -213,6 +214,67 @@ async function testToolSchemaGeneration() {
 }
 
 /**
+ * Test Suite 5: Configuration precedence for OpenAPI server URLs.
+ */
+async function testConfigPrecedence() {
+  console.log('\n🧪 Running Test Suite 5: Config Precedence...');
+  console.log('============================================\n');
+
+  const openApiConfig = {
+    servers: [{ url: 'https://api.example.com/v1' }],
+    endpoints: {},
+    workflows: {}
+  };
+
+  const managerUsingSpecServer = new ConfigManager();
+  await managerUsingSpecServer.loadConfig({});
+  managerUsingSpecServer.mergeOpenAPIConfig(openApiConfig);
+  check(
+    managerUsingSpecServer.get('apiBaseUrl') === 'https://api.example.com/v1',
+    'OpenAPI server URL should be used when no base URL override is configured.'
+  );
+  check(
+    managerUsingSpecServer.get('enableLogging') === false,
+    'Verbose logging should be disabled by default.'
+  );
+
+  const managerUsingVerboseFlag = new ConfigManager();
+  await managerUsingVerboseFlag.loadConfig({ verbose: true });
+  check(
+    managerUsingVerboseFlag.get('enableLogging') === true,
+    'Verbose logging should be enabled by the verbose flag.'
+  );
+
+  const managerUsingCliOverride = new ConfigManager();
+  await managerUsingCliOverride.loadConfig({ baseUrl: 'https://override.example.com/api' });
+  managerUsingCliOverride.mergeOpenAPIConfig(openApiConfig);
+  check(
+    managerUsingCliOverride.get('apiBaseUrl') === 'https://override.example.com/api',
+    'CLI base URL should take precedence over OpenAPI server URL.'
+  );
+  managerUsingCliOverride.set('enableMetrics', false);
+  check(
+    managerUsingCliOverride.get('enableMetrics', true) === false,
+    'ConfigManager.get should preserve explicit false values.'
+  );
+
+  const tempConfigFile = path.join(testDir, 'config-precedence.json');
+  await fs.writeFile(tempConfigFile, JSON.stringify({ apiBaseUrl: 'https://config.example.com/api' }));
+
+  try {
+    const managerUsingFileOverride = new ConfigManager();
+    await managerUsingFileOverride.loadConfig({ configFile: tempConfigFile });
+    managerUsingFileOverride.mergeOpenAPIConfig(openApiConfig);
+    check(
+      managerUsingFileOverride.get('apiBaseUrl') === 'https://config.example.com/api',
+      'Config file base URL should take precedence over OpenAPI server URL.'
+    );
+  } finally {
+    await fs.unlink(tempConfigFile);
+  }
+}
+
+/**
  * Recursively validate a schema property to ensure it's a valid JSON Schema.
  */
 function validateSchemaProperty(toolName, propName, propSchema) {
@@ -316,6 +378,7 @@ async function main() {
       await testErrorHandling();
       await testUtilitiesAndEdgeCases();
       await testToolSchemaGeneration();
+      await testConfigPrecedence();
       console.log('\n🎉🎉 All internal test suites passed successfully! 🎉🎉\n');
     } catch (error) {
       console.error(`\n❌ TEST SUITE FAILED: ${error.message}`);

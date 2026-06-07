@@ -2,7 +2,7 @@
 
 /**
  * @fileoverview Main entry point for the APIBridge MCP Server.
- * @version 1.0.0
+ * @version 1.1.0
  */
 
 import { APIBridgeMCPServer } from './src/api/server.js';

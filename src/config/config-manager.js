@@ -8,21 +8,25 @@ import fs from 'fs/promises';
 export class ConfigManager {
   constructor() {
     this.config = {};
+    this.baseUrlExplicit = false;
   }
 
   /**
    * Load configuration from various sources
    */
   async loadConfig(options = {}) {
+    const explicitBaseUrl = options.baseUrl || process.env.API_BASE_URL || '';
+    this.baseUrlExplicit = Boolean(explicitBaseUrl);
+
     // Default configuration
     this.config = {
       name: 'APIBridge MCP Server',
-      version: '1.0.0',
-      apiBaseUrl: options.baseUrl || process.env.API_BASE_URL || 'http://localhost:3000/api',
+      version: '1.1.0',
+      apiBaseUrl: explicitBaseUrl || 'http://localhost:3000/api',
       apiKey: options.apiKey || process.env.API_KEY || '',
       timeout: 10000,
       retryAttempts: 3,
-      enableLogging: options.verbose || true,
+      enableLogging: Boolean(options.verbose),
       enableMetrics: true,
       configFile: options.configFile || './apibridge.config.json',
       openApiFile: options.openApiFile || null,
@@ -63,6 +67,10 @@ export class ConfigManager {
     try {
       const content = await fs.readFile(filePath, 'utf8');
       const fileConfig = JSON.parse(content);
+
+      if (Object.prototype.hasOwnProperty.call(fileConfig, 'apiBaseUrl')) {
+        this.baseUrlExplicit = true;
+      }
       
       // Merge with existing config
       this.config = { ...this.config, ...fileConfig };
@@ -83,9 +91,9 @@ export class ConfigManager {
     }
 
     if (openApiConfig.servers && openApiConfig.servers.length > 0) {
-      // Use the first server as base URL if not already set
+      // Use the first OpenAPI server as the base URL unless the user set one.
       const firstServer = openApiConfig.servers[0];
-      if (firstServer.url && !this.config.apiBaseUrl.includes('localhost')) {
+      if (firstServer.url && !this.baseUrlExplicit) {
         this.config.apiBaseUrl = firstServer.url;
       }
     }
@@ -99,7 +107,9 @@ export class ConfigManager {
    * Get configuration value
    */
   get(key, defaultValue = null) {
-    return this.config[key] || defaultValue;
+    return Object.prototype.hasOwnProperty.call(this.config, key)
+      ? this.config[key]
+      : defaultValue;
   }
 
   /**
